@@ -61,6 +61,47 @@
       <span>{{ shipping_notice_label }}</span>
       <span>{{ section.settings.shipping_notice_threshold | default: 0 | times: 100 | money_without_trailing_zeros }}</span>
     </div>
+      <!-- Offer nudge (Effeect, Dec 2026): Winter Duo 15% + Complete the Look 25% -->
+      {%- liquid
+        assign apy_hoodies = 0
+        assign apy_sets = 0
+        for item in cart.items
+          if item.product.type == 'Hoodies' or item.product.type == 'Sweatshirts'
+            assign apy_hoodies = apy_hoodies | plus: item.quantity
+          elsif item.product.type == 'Sets'
+            assign apy_sets = apy_sets | plus: item.quantity
+          endif
+        endfor
+        assign apy_now = 'now' | date: '%s' | plus: 0
+        assign apy_look_live = false
+        if apy_now >= 1796504400 and apy_now <= 1798750799
+          assign apy_look_live = true
+        endif
+        assign apy_msg = ''
+        if apy_sets > 0 and apy_hoodies == 0 and apy_look_live
+          if request.locale.iso_code == 'ar'
+            assign apy_msg = 'أضف هودي أو سويت شيرت واحصل على خصم 25% عليه'
+          else
+            assign apy_msg = 'Add a hoodie or sweatshirt and get 25% off it'
+          endif
+        elsif apy_hoodies == 1 and apy_sets == 0
+          if request.locale.iso_code == 'ar'
+            assign apy_msg = 'أضف قطعة ثانية من الهوديز أو السويت شيرتات ووفّر 15%'
+          else
+            assign apy_msg = 'Add 1 more hoodie or sweatshirt and save 15%'
+          endif
+        elsif apy_hoodies >= 2 or apy_sets > 0 and apy_hoodies > 0 and apy_look_live
+          if request.locale.iso_code == 'ar'
+            assign apy_msg = 'تم تفعيل الخصم، يظهر تلقائياً عند الدفع'
+          else
+            assign apy_msg = 'Your discount is applied automatically at checkout'
+          endif
+        endif
+      -%}
+      {%- if apy_msg != '' -%}
+        <div class="apy-offer-nudge py-2.5 px-8 text-[11px] font-mono-street uppercase tracking-wider" style="background:#1a1a1a;color:#ffffff;text-align:center;">{{ apy_msg }}</div>
+      {%- endif -%}
+
 
     <!-- Cart Contents -->
     <div class="cart-drawer-items flex-1 overflow-y-auto p-8 divide-y divide-zinc-100">
